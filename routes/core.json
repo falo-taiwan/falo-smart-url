@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "layer": "core",
+  "routes": {
+    "website": {
+      "target": "https://falo.tw",
+      "title": "FALO 永久備用官方首頁",
+      "updated_at": "2026-06-28T12:00:00Z"
+    },
+    "default-fallback": {
+      "target": "https://falo.tw/404",
+      "title": "預設未找到路由跳轉頁面"
+    }
+  }
+}

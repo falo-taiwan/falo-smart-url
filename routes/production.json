@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "layer": "production",
+  "routes": {
+    "website": {
+      "target": "https://main-prod.falo.tw",
+      "title": "FALO 正式官方網站",
+      "updated_at": "2026-06-28T12:05:00Z"
+    },
+    "dashboard": {
+      "target": "https://dash.falo.tw",
+      "title": "FALO 正式管理後台",
+      "updated_at": "2026-06-28T12:05:00Z"
+    }
+  }
+}

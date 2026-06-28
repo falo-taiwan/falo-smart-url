@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "layer": "temporary",
+  "routes": {
+    "website": {
+      "target": "https://poc-demo.falo.tw/new-ui",
+      "title": "FALO UI 體驗測試頁面",
+      "updated_at": "2026-06-28T12:10:00Z",
+      "expires_at": "2026-07-05T23:59:59Z"
+    },
+    "expired-demo": {
+      "target": "https://expired-demo.falo.tw",
+      "title": "已過期的活動測試頁面",
+      "updated_at": "2026-06-20T12:00:00Z",
+      "expires_at": "2026-06-25T12:00:00Z"
+    }
+  }
+}

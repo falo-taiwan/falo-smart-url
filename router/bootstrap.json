@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "manifest_url": "http://localhost:8082/mock-manifest.json",
+  "fallback_manifest_url": "./default-manifest.json",
+  "allowed_domains": [
+    "localhost",
+    "falo.tw",
+    "github.io",
+    "formosa-ai.com"
+  ]
+}

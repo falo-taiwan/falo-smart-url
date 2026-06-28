@@ -1,0 +1,13 @@
+{
+  "routes": {
+    "website": {
+      "target": "https://falo.tw",
+      "status": "active",
+      "type": "page"
+    },
+    "default-fallback": {
+      "target": "https://falo.tw/404",
+      "status": "active"
+    }
+  }
+}

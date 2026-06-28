@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FALO Route Engine - 多層路由架構教學與說明文件</title>
+  <!-- Google Fonts Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-color: #0b0f19;
+      --card-bg: rgba(17, 24, 39, 0.7);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --primary: #6366f1;
+      --primary-glow: rgba(99, 102, 241, 0.15);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+      padding: 40px 20px;
+    }
+
+    /* 容器佈局 */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+
+    /* 頂部 Header */
+    header {
+      text-align: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--card-border);
+      position: relative;
+    }
+
+    header h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 36px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #a5b4fc 0%, #6366f1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 16px;
+    }
+
+    /* 區塊玻璃擬態卡片 */
+    .section-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 40px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .section-card h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #818cf8;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 12px;
+    }
+
+    /* 概念圖樣式 */
+    .image-wrapper {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      display: flex;
+      justify-content: center;
+    }
+
+    .concept-image {
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    /* 文字排版與樣式 */
+    p {
+      margin-bottom: 16px;
+      color: #d1d5db;
+    }
+
+    ul, ol {
+      margin-left: 24px;
+      margin-bottom: 20px;
+      color: #d1d5db;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    strong {
+      color: var(--text-main);
+    }
+
+    code {
+      background: rgba(255, 255, 255, 0.06);
+      color: #818cf8;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 14px;
+    }
+
+    /* 雙欄格線系統 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .section-card {
+        padding: 24px;
+      }
+    }
+
+    .feature-box {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .feature-box h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      margin-bottom: 12px;
+      color: var(--text-main);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      margin-right: 6px;
+    }
+
+    .badge.temp { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .badge.prod { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+    .badge.core { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    
+    <!-- 頂部 Header -->
+    <header>
+      <h1>FALO Route Engine</h1>
+      <p>固定入口，多層解析，彈性熱切換，適用所有 FALO AI App 專案之轉址核心元件</p>
+    </header>
+
+    <!-- 區塊一：架構概念圖 -->
+    <section class="section-card">
+      <h2>視覺化架構概念圖</h2>
+      <div class="image-wrapper">
+        <img src="falo-route-engine-concept.png" alt="FALO Route Engine 多層路由架構概念圖" class="concept-image">
+      </div>
+      <p>
+        此概念圖說明了 <strong>FALO Route Engine</strong> 的運作流向。我們將 QRCode 或對外短網址永遠固定為 <code>q.falo.tw/slug</code>，而實際目標網址則透過路由引擎動態解析。
+        當有轉址請求進來時，引擎會讀取 <code>bootstrap.json</code> 並獲取清單 <code>manifest.json</code>，最後依據 <strong>Temporary (最高優先) -> Production (次優先) -> Core (核心底層)</strong> 的順序加載對應的 JSON 設定並回傳最終網址。
+      </p>
+    </section>
+
+    <!-- 區塊二：核心機制說明 -->
+    <section class="section-card">
+      <h2>三層路由來源解析</h2>
+      <p>為了兼顧系統的永久穩定性、正式版部署與 AI 快速開發與測試，系統將路由分為三層進行解析：</p>
+      
+      <div class="grid-2">
+        <div class="feature-box">
+          <h3><span class="badge temp">Type 3</span>Temporary Route (最高優先)</h3>
+          <p>
+            適用於 Demo 測試、臨時活動頁、PoC 或是測試版網址。
+            可設定 <code>expires_at</code> 參數以在過期後自動失效。
+          </p>
+        </div>
+        
+        <div class="feature-box">
+          <h3><span class="badge prod">Type 2</span>Production Route (次優先)</h3>
+          <p>
+            適用於正式發佈的網站、圖片或 PDF。
+            通常由發佈器 (Publisher) 自動化更新，供對外大眾直接使用。
+          </p>
+        </div>
+      </div>
+
+      <div class="feature-box" style="margin-top: 20px;">
+        <h3><span class="badge core">Type 1</span>Core Route (最低優先權)</h3>
+        <p>
+          屬於系統核心的底層設定，例如官方首頁、永久備用入口。通常直接儲存於 GitHub Repo 中且極少修改，作為系統兜底（Default Fallback）的永久真理源。
+        </p>
+      </div>
+    </section>
+
+    <!-- 區塊三：雙部署模式 (Mode A & Mode B) -->
+    <section class="section-card">
+      <h2>雙執行環境與部署方式</h2>
+      <p>為了適應不同的應用情境，此元件同時支持兩種完全對齊路由解析規格的運作環境：</p>
+      
+      <div class="grid-2">
+        <div class="feature-box">
+          <h3>Mode A: Windows Python Server</h3>
+          <ul>
+            <li><strong>運行環境</strong>：本機 Python Server，不依賴任何外部套件。</li>
+            <li><strong>特性</strong>：適合部署於 FALO AI Node。支援 server-side <code>HTTP 307</code> 轉址以避免瀏覽器快取。</li>
+            <li><strong>管理 API</strong>：內建專屬管理介面，可以直接讀寫本機磁碟檔案，並具備網域白名單安全檢查。</li>
+          </ul>
+        </div>
+        
+        <div class="feature-box">
+          <h3>Mode B: GitHub Pages (靜態版)</h3>
+          <ul>
+            <li><strong>運行環境</strong>：純前端網頁 static 部署。</li>
+            <li><strong>特性</strong>：適合公開的 CDN 轉址服務。藉由 <code>404.html</code> 客戶端攔截與 <code>app.js</code> 異步加載 Manifest 與 JSON 設定檔進行跳轉。</li>
+            <li><strong>編輯器功能</strong>：無伺服器寫入時自動啟用檔案上傳匯入與一鍵下載打包更新 JSON 的輔助編輯功能。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊四：AI Workflow 整合範例 -->
+    <section class="section-card">
+      <h2>AI Workflow 應用與治理特色</h2>
+      <p><strong>自動化 AI 工作流範例：</strong></p>
+      <ol>
+        <li><strong>AI Builder 產生內容</strong>：AI 工具完成一個新的 PDF 或網頁。</li>
+        <li><strong>寫入 Temporary</strong>：AI 直接將生成的臨時網址寫入 <code>temporary.json</code>（有效期限設為 3 天）。</li>
+        <li><strong>人工審核 (Human Review)</strong>：主管透過短網址掃描預覽。</li>
+        <li><strong>正式發佈</strong>：審核通過後，Publisher 自動將路由移動到 <code>production.json</code> 中。</li>
+        <li><strong>自動過期移除</strong>：舊的臨時路由過期失效，保持設定檔乾淨與高安全性。</li>
+      </ol>
+      
+      <p style="margin-top: 20px;"><strong>系統治理特色：</strong></p>
+      <ul>
+        <li><strong>版本控管 (Version Control)</strong>：路由 JSON 採分離設計，便於 Git 版本控制與異動審計。</li>
+        <li><strong>安全白名單 (Allowed Domains)</strong>：本地 <code>bootstrap.json</code> 定義白名單，非白名單的 Manifest 或路由來源將被自動阻擋，避免被駭客進行跳轉釣魚。</li>
+        <li><strong>參數合併保留</strong>：跳轉時自動合併原始網址的 Query 參數（與 Mode B 的 Hash），確保行銷追蹤（如 UTM code）不中斷。</li>
+      </ul>
+    </section>
+
+  </div>
+
+</body>
+</html>

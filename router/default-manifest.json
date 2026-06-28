@@ -1,0 +1,12 @@
+{
+  "version": "2026.06.28-fallback",
+  "providers": [
+    {
+      "name": "core",
+      "type": "core",
+      "priority": 3,
+      "url": "./routes/core-routes.json",
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FALO Route Manager - 路由管理器</title>
+  <!-- Google Fonts Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-color: #080c14;
+      --card-bg: rgba(17, 24, 39, 0.7);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-glow: rgba(99, 102, 241, 0.2);
+      --success: #10b981;
+      --success-glow: rgba(16, 185, 129, 0.15);
+      --error: #ef4444;
+      --warning: #f59e0b;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --sidebar-width: 320px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* 頂部導航列 */
+    header {
+      background: rgba(10, 15, 30, 0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-text {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #a5b4fc 0%, #6366f1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .mode-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .status-dot.active {
+      background-color: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+
+    .status-dot.static {
+      background-color: var(--warning);
+      box-shadow: 0 0 10px var(--warning);
+    }
+
+    /* 主工作區面 */
+    .app-container {
+      flex: 1;
+      display: flex;
+      position: relative;
+    }
+
+    /* 左側欄：母層 (Manifest) 管理 */
+    .sidebar {
+      width: var(--sidebar-width);
+      border-right: 1px solid var(--card-border);
+      background: rgba(10, 14, 26, 0.5);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .btn-add {
+      background: transparent;
+      border: none;
+      color: var(--primary);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .btn-add:hover {
+      color: var(--primary-hover);
+    }
+
+    /* 白名單網域清單 */
+    .domain-list {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .domain-tag {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .btn-remove-tag {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .btn-remove-tag:hover {
+      color: var(--error);
+    }
+
+    /* Providers 清單 */
+    .provider-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .provider-item {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .provider-item:hover, .provider-item.active {
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px var(--primary-glow);
+      transform: translateY(-2px);
+    }
+
+    .provider-item.active {
+      background: rgba(99, 102, 241, 0.06);
+    }
+
+    .provider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .provider-name {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .provider-priority {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .provider-url {
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: break-all;
+      font-family: monospace;
+      margin-bottom: 8px;
+    }
+
+    .provider-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .provider-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .provider-badge.enabled {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+    }
+
+    .provider-badge.disabled {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--error);
+    }
+
+    .provider-sort-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 2px 4px;
+    }
+
+    .provider-sort-btn:hover {
+      color: var(--text-main);
+    }
+
+    /* 右側主編輯區：子層 (Route Items) 管理 */
+    .main-content {
+      flex: 1;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .main-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 16px;
+    }
+
+    .main-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .main-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    /* 頂部操作按鈕 */
+    .btn {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 10px var(--primary-glow);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      background-color: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn.btn-secondary {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      box-shadow: none;
+    }
+
+    .btn.btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn.btn-danger {
+      background-color: var(--error);
+      box-shadow: rgba(239, 68, 68, 0.15);
+    }
+
+    .btn.btn-danger:hover {
+      background-color: #dc2626;
+    }
+
+    /* 路由清單表格 */
+    .routes-table-container {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--card-border);
+      padding: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    td {
+      padding: 16px;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 14px;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .slug-cell {
+      font-family: monospace;
+      font-weight: 700;
+      color: #818cf8;
+    }
+
+    .target-cell {
+      font-family: monospace;
+      color: var(--text-muted);
+      word-break: break-all;
+      max-width: 320px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 9999px;
+    }
+
+    .status-badge.active {
+      background-color: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+    }
+
+    .status-badge.inactive {
+      background-color: rgba(239, 68, 68, 0.15);
+      color: var(--error);
+    }
+
+    .expires-cell {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .table-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .action-link {
+      color: var(--primary);
+      text-decoration: none;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .action-link:hover {
+      color: var(--primary-hover);
+    }
+
+    .action-link.delete {
+      color: var(--error);
+    }
+
+    .action-link.delete:hover {
+      color: #dc2626;
+    }
+
+    /* 彈出對話框 Modal */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      animation: fadeIn 0.2s ease forwards;
+    }
+
+    .modal {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 480px;
+      padding: 32px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      animation: scaleUp 0.3s ease forwards;
+    }
+
+    .modal-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    input[type="text"], input[type="datetime-local"], select {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    input[type="text"]:focus, input[type="datetime-local"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    .form-row {
+      display: flex;
+      gap: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 空狀態提示 */
+    .empty-state {
+      padding: 60px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+
+    /* 動畫定義 */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes scaleUp {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部導航列 -->
+  <header>
+    <div class="logo-container">
+      <div class="logo-text">FALO Route Manager</div>
+    </div>
+    
+    <div style="display: flex; gap: 16px; align-items: center;">
+      <!-- 運作模式指示燈 -->
+      <div class="mode-indicator">
+        <span id="mode-dot" class="status-dot static"></span>
+        <span id="mode-text">偵測中...</span>
+      </div>
+
+      <!-- 匯入與導出按鈕 (靜態模式重要) -->
+      <button id="btn-import" class="btn btn-secondary">匯入設定</button>
+      <button id="btn-save-all" class="btn">儲存全部</button>
+    </div>
+  </header>
+
+  <!-- 工作區 -->
+  <div class="app-container">
+    
+    <!-- 左側欄：母層 (Manifest) 管理 -->
+    <aside class="sidebar">
+      
+      <!-- 安全網域白名單 -->
+      <div>
+        <div class="section-title">
+          <span>安全網域白名單</span>
+          <button id="btn-add-domain" class="btn-add">+ 新增</button>
+        </div>
+        <div id="domain-container" class="domain-list">
+          <!-- 動態渲染網域 -->
+        </div>
+      </div>
+
+      <!-- Providers 路由來源 -->
+      <div>
+        <div class="section-title">
+          <span>路由提供者 (母層)</span>
+          <button id="btn-add-provider" class="btn-add">+ 新增</button>
+        </div>
+        <div id="provider-container" class="provider-list">
+          <!-- 動態渲染 Providers -->
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- 右側主編輯區：子層 (Route Items) 管理 -->
+    <main class="main-content">
+      
+      <!-- 群組標題 -->
+      <div class="main-header">
+        <div>
+          <h2 id="active-provider-title" class="main-title">請選擇或新增路由群組</h2>
+          <p id="active-provider-desc" style="font-size: 13px; color: var(--text-muted); margin-top: 4px; font-family: monospace;">無選取</p>
+        </div>
+        <div class="main-actions">
+          <button id="btn-add-route" class="btn" disabled>+ 新增路由條目</button>
+        </div>
+      </div>
+
+      <!-- 路由清單表格 -->
+      <div class="routes-table-container">
+        <table id="routes-table">
+          <thead>
+            <tr>
+              <th>網址 Slug</th>
+              <th>目標跳轉網址 (Target URL)</th>
+              <th>狀態</th>
+              <th>過期時間 (Expires At)</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="routes-tbody">
+            <tr>
+              <td colspan="5" class="empty-state">
+                <div class="empty-icon">📂</div>
+                <p>尚未載入或選取任何路由清單</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- ================================================== -->
+  <!-- MODAL DIALOGS -->
+  <!-- ================================================== -->
+
+  <!-- 新增/編輯路由 Modal -->
+  <div id="route-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="route-modal-title" class="modal-title">新增路由條目</h3>
+      <form id="route-form" onsubmit="event.preventDefault();">
+        <input type="hidden" id="edit-route-old-slug">
+        
+        <div class="form-group">
+          <label for="route-slug">網址 Slug (Key)</label>
+          <input type="text" id="route-slug" placeholder="例如: web-demo" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="route-target">目標跳轉網址 (Target URL)</label>
+          <input type="text" id="route-target" placeholder="https://example.com/mypage" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="flex: 1;">
+            <label for="route-status">啟用狀態</label>
+            <select id="route-status">
+              <option value="active">Active (啟用)</option>
+              <option value="inactive">Inactive (停用)</option>
+            </select>
+          </div>
+          
+          <div class="form-group" style="flex: 1;">
+            <label for="route-type">類型</label>
+            <input type="text" id="route-type" placeholder="page">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="route-expires">過期時間 (Expires At) - 留空代表永久有效</label>
+          <input type="datetime-local" id="route-expires">
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('route-modal')">取消</button>
+          <button type="submit" id="btn-submit-route" class="btn">確認儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 新增 Provider Modal -->
+  <div id="provider-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3 class="modal-title">新增路由提供者 (Provider)</h3>
+      <form id="provider-form" onsubmit="event.preventDefault();">
+        <div class="form-group">
+          <label for="p-name">識別名稱</label>
+          <input type="text" id="p-name" placeholder="例如: temp-demo" required>
+        </div>
+
+        <div class="form-group">
+          <label for="p-type">類型</label>
+          <input type="text" id="p-type" placeholder="temporary" required>
+        </div>
+
+        <div class="form-group">
+          <label for="p-url">JSON 設定檔路徑 (本地相對路徑或遠端 HTTP)</label>
+          <input type="text" id="p-url" placeholder="./routes/my-routes.json" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="flex: 1;">
+            <label for="p-priority">權重優先級 (越小優先級越高)</label>
+            <input type="text" id="p-priority" value="5" required>
+          </div>
+          
+          <div class="form-group" style="flex: 1;">
+            <label for="p-enabled">啟用狀態</label>
+            <select id="p-enabled">
+              <option value="true">啟用</option>
+              <option value="false">停用</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('provider-modal')">取消</button>
+          <button type="submit" class="btn">新增 Provider</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 新增 Domain Modal -->
+  <div id="domain-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3 class="modal-title">新增安全網域</h3>
+      <form id="domain-form" onsubmit="event.preventDefault();">
+        <div class="form-group">
+          <label for="domain-input">網域名稱 (不含 http/https)</label>
+          <input type="text" id="domain-input" placeholder="例如: mycompany.com" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('domain-modal')">取消</button>
+          <button type="submit" class="btn">新增</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 匯入對話框 Modal -->
+  <div id="import-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3 class="modal-title">匯入設定檔 (Mode B 適用)</h3>
+      <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5;">
+        請上傳您的 <strong>bootstrap.json</strong> 或 <strong>manifest / route JSON</strong> 檔案。
+      </div>
+      
+      <div class="form-group">
+        <label>選擇 bootstrap.json</label>
+        <input type="file" id="file-bootstrap" accept=".json" style="margin-top: 4px;">
+      </div>
+
+      <div class="form-group">
+        <label>選擇 Manifest 檔案 (例如 default-manifest.json)</label>
+        <input type="file" id="file-manifest" accept=".json" style="margin-top: 4px;">
+      </div>
+
+      <div class="form-group">
+        <label>選擇個別 Route JSON 檔案 (可多選)</label>
+        <input type="file" id="file-routes" accept=".json" multiple style="margin-top: 4px;">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('import-modal')">關閉</button>
+        <button id="btn-submit-import" class="btn">載入上傳檔案</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================== -->
+  <!-- JAVASCRIPT CORE ENGINE -->
+  <!-- ================================================== -->
+  <script>
+    // 資料儲存狀態 (記憶體)
+    let isModeA = false; // 是否連線至 Python Server API
+    let bootstrapData = {
+      manifest_url: "",
+      fallback_manifest_url: "./default-manifest.json",
+      allowed_domains: []
+    };
+    let manifestData = {
+      version: "1.0.0",
+      providers: []
+    };
+    // 儲存各 Provider 對應的 routes 資料
+    // 結構： { "temporary": { "routes": { ... } }, "production": { "routes": { ... } } }
+    let providersRoutes = {};
+    let activeProviderName = null;
+
+    // API 基礎路徑
+    const API_BASE = ""; 
+
+    // 初始化頁面
+    window.addEventListener("DOMContentLoaded", () => {
+      detectMode();
+      setupEventListeners();
+    });
+
+    // 1. 偵測運行模式 (Mode A vs Mode B)
+    async function detectMode() {
+      try {
+        const response = await fetch(`${API_BASE}/api/bootstrap`);
+        if (response.ok) {
+          isModeA = true;
+          setModeStatus("active", "Mode A (伺服器直寫模式)");
+          await loadAllDataFromAPI();
+        } else {
+          setModeStatic();
+        }
+      } catch (e) {
+        setModeStatic();
+      }
+    }
+
+    function setModeStatus(cssClass, text) {
+      const dot = document.getElementById("mode-dot");
+      dot.className = "status-dot " + cssClass;
+      document.getElementById("mode-text").textContent = text;
+      
+      const saveBtn = document.getElementById("btn-save-all");
+      if (isModeA) {
+        saveBtn.textContent = "儲存全部 (已連線)";
+        saveBtn.style.backgroundColor = "var(--success)";
+      } else {
+        saveBtn.textContent = "導出並下載 JSON";
+        saveBtn.style.backgroundColor = "var(--primary)";
+      }
+    }
+
+    function setModeStatic() {
+      isModeA = false;
+      setModeStatus("static", "Mode B (網頁靜態編輯器)");
+      initDefaultInMemoryData();
+      renderAll();
+    }
+
+    // 初始化 Mode B 記憶體預設資料
+    function initDefaultInMemoryData() {
+      bootstrapData = {
+        manifest_url: "./default-manifest.json",
+        fallback_manifest_url: "./default-manifest.json",
+        allowed_domains: ["localhost", "falo.tw"]
+      };
+      manifestData = {
+        version: "2026.06.28",
+        providers: [
+          {
+            name: "core",
+            type: "core",
+            priority: 3,
+            url: "./routes/core-routes.json",
+            enabled: true
+          }
+        ]
+      };
+      providersRoutes = {
+        "core": {
+          "routes": {
+            "website": {
+              "target": "https://falo.tw",
+              "status": "active"
+            },
+            "default-fallback": {
+              "target": "https://falo.tw/404",
+              "status": "active"
+            }
+          }
+        }
+      };
+      activeProviderName = "core";
+    }
+
+    // ==================================================
+    // MODE A: API 載入與儲存
+    // ==================================================
+
+    async function loadAllDataFromAPI() {
+      try {
+        // 載入 bootstrap
+        const bootRes = await fetch(`${API_BASE}/api/bootstrap`);
+        bootstrapData = await bootRes.json();
+
+        // 載入 manifest
+        const manifestRes = await fetch(`${API_BASE}/api/manifest`);
+        manifestData = await manifestRes.json();
+
+        // 依序載入各 Provider 的 routes
+        providersRoutes = {};
+        if (manifestData.providers && manifestData.providers.length > 0) {
+          for (const p of manifestData.providers) {
+            const rRes = await fetch(`${API_BASE}/api/routes?provider=${p.name}`);
+            if (rRes.ok) {
+              providersRoutes[p.name] = await rRes.json();
+            } else {
+              providersRoutes[p.name] = { routes: {} };
+            }
+          }
+          // 預設選擇第一個
+          activeProviderName = manifestData.providers[0].name;
+        }
+
+        renderAll();
+      } catch (error) {
+        console.error("從 API 載入路由資料失敗:", error);
+        alert("資料載入失敗，已自動降級至編輯器模式。");
+        setModeStatic();
+      }
+    }
+
+    async function saveAllDataToAPI() {
+      try {
+        // 1. 儲存 bootstrap
+        await fetch(`${API_BASE}/api/bootstrap`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bootstrapData)
+        });
+
+        // 2. 儲存 manifest
+        await fetch(`${API_BASE}/api/manifest`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(manifestData)
+        });
+
+        // 3. 儲存各個 Provider 的 routes
+        for (const pName of Object.keys(providersRoutes)) {
+          await fetch(`${API_BASE}/api/routes?provider=${pName}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(providersRoutes[pName])
+          });
+        }
+
+        alert("🎉 本地伺服器磁碟檔案儲存成功！");
+      } catch (error) {
+        console.error("儲存資料至 API 失敗:", error);
+        alert("儲存失敗，請檢查本地 Python Server 連線狀態。");
+      }
+    }
+
+    // ==================================================
+    // MODE B: JSON 檔案導出
+    // ==================================================
+
+    function downloadJSON(filename, data) {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportAndDownloadAllJSONs() {
+      // 1. 下載 bootstrap.json
+      downloadJSON("bootstrap.json", bootstrapData);
+      
+      // 2. 下載 manifest JSON (判斷檔名)
+      const parsedUrl = bootstrapData.manifest_url.split("/");
+      const manifestFilename = parsedUrl[parsedUrl.length - 1] || "default-manifest.json";
+      downloadJSON(manifestFilename.endsWith(".json") ? manifestFilename : "default-manifest.json", manifestData);
+
+      // 3. 下載各路由檔案
+      manifestData.providers.forEach(p => {
+        const routesData = providersRoutes[p.name] || { routes: {} };
+        const parsedRouteUrl = p.url.split("/");
+        const routesFilename = parsedRouteUrl[parsedRouteUrl.length - 1] || `${p.name}-routes.json`;
+        downloadJSON(routesFilename.endsWith(".json") ? routesFilename : `${p.name}-routes.json`, routesData);
+      });
+
+      alert("🎉 已將所有的設定檔 (Bootstrap, Manifest, Routes) 下載至您的電腦！\n請將這些檔案放入您的部署目錄即可。");
+    }
+
+    // ==================================================
+    // RENDER FUNCTIONS (渲染畫面)
+    // ==================================================
+
+    function renderAll() {
+      renderDomains();
+      renderProviders();
+      renderRoutesTable();
+    }
+
+    // 渲染白名單網域
+    function renderDomains() {
+      const container = document.getElementById("domain-container");
+      container.innerHTML = "";
+      
+      const domains = bootstrapData.allowed_domains || [];
+      if (domains.length === 0) {
+        container.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 12px; padding: 10px;">目前無安全網域</div>`;
+        return;
+      }
+
+      domains.forEach((domain, idx) => {
+        const div = document.createElement("div");
+        div.className = "domain-tag";
+        div.innerHTML = `
+          <span>${domain}</span>
+          <button class="btn-remove-tag" onclick="removeDomain(${idx})">✕</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // 渲染 Providers
+    function renderProviders() {
+      const container = document.getElementById("provider-container");
+      container.innerHTML = "";
+      
+      const providers = manifestData.providers || [];
+      if (providers.length === 0) {
+        container.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 12px; padding: 10px;">目前無 Providers</div>`;
+        return;
+      }
+
+      providers.forEach((p, index) => {
+        const isActive = p.name === activeProviderName;
+        const item = document.createElement("div");
+        item.className = `provider-item ${isActive ? "active" : ""}`;
+        item.onclick = () => selectProvider(p.name);
+
+        item.innerHTML = `
+          <div class="provider-header">
+            <span class="provider-name">${p.name}</span>
+            <span class="provider-priority">P:${p.priority}</span>
+          </div>
+          <div class="provider-url">${p.url}</div>
+          <div class="provider-footer">
+            <span class="provider-badge ${p.enabled ? "enabled" : "disabled"}">${p.enabled ? "啟用中" : "停用"}</span>
+            <div onclick="event.stopPropagation();">
+              <button class="provider-sort-btn" onclick="moveProvider(${index}, -1)">▲</button>
+              <button class="provider-sort-btn" onclick="moveProvider(${index}, 1)">▼</button>
+              <button class="provider-sort-btn" style="color: var(--error);" onclick="deleteProvider('${p.name}')">🗑</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    // 渲染子層路由表格
+    function renderRoutesTable() {
+      const tbody = document.getElementById("routes-tbody");
+      tbody.innerHTML = "";
+
+      const pTitle = document.getElementById("active-provider-title");
+      const pDesc = document.getElementById("active-provider-desc");
+      const addRouteBtn = document.getElementById("btn-add-route");
+
+      if (!activeProviderName) {
+        pTitle.textContent = "請選擇或新增路由群組";
+        pDesc.textContent = "無選取";
+        addRouteBtn.disabled = true;
+        
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="empty-state">
+              <div class="empty-icon">📂</div>
+              <p>尚未選擇任何 Provider</p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      // 取得當前 Provider 資訊
+      const provider = manifestData.providers.find(p => p.name === activeProviderName);
+      if (!provider) {
+        activeProviderName = null;
+        renderRoutesTable();
+        return;
+      }
+
+      pTitle.textContent = `編輯群組: ${provider.name}`;
+      pDesc.textContent = `類型: ${provider.type} | URL: ${provider.url}`;
+      addRouteBtn.disabled = false;
+
+      const groupData = providersRoutes[activeProviderName] || { routes: {} };
+      const routes = groupData.routes || {};
+      const slugKeys = Object.keys(routes);
+
+      if (slugKeys.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="empty-state">
+              <div class="empty-icon">📝</div>
+              <p>此路由群組中目前沒有任何跳轉項目</p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      slugKeys.forEach(slug => {
+        const item = routes[slug];
+        const tr = document.createElement("tr");
+
+        const status = item.status || "active";
+        const expires = item.expires_at ? new Date(item.expires_at).toLocaleString() : "永久有效";
+
+        tr.innerHTML = `
+          <td class="slug-cell">/${slug}</td>
+          <td class="target-cell">${item.target}</td>
+          <td><span class="status-badge ${status}">${status === "active" ? "Active" : "Inactive"}</span></td>
+          <td class="expires-cell">${expires}</td>
+          <td class="table-actions">
+            <span class="action-link" onclick="openEditRouteModal('${slug}')">編輯</span>
+            <span class="action-link delete" onclick="deleteRoute('${slug}')">刪除</span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ==================================================
+    // MUTATION FUNCTIONS (資料修改操作)
+    // ==================================================
+
+    function selectProvider(name) {
+      activeProviderName = name;
+      renderAll();
+    }
+
+    // 刪除網域
+    function removeDomain(index) {
+      bootstrapData.allowed_domains.splice(index, 1);
+      renderAll();
+    }
+
+    // 排序 Provider
+    function moveProvider(index, direction) {
+      const providers = manifestData.providers;
+      const targetIndex = index + direction;
+      
+      if (targetIndex < 0 || targetIndex >= providers.length) return;
+      
+      // 交換資料
+      const temp = providers[index];
+      providers[index] = providers[targetIndex];
+      providers[targetIndex] = temp;
+
+      // 重新寫入 Priority (以排序後順序賦予)
+      providers.forEach((p, idx) => {
+        p.priority = idx + 1;
+      });
+
+      renderAll();
+    }
+
+    // 刪除 Provider
+    function deleteProvider(name) {
+      if (!confirm(`確定要刪除 '${name}' 提供者？此動作不會刪除對應的路由檔案，但清單中將移除。`)) return;
+      
+      manifestData.providers = manifestData.providers.filter(p => p.name !== name);
+      delete providersRoutes[name];
+
+      if (activeProviderName === name) {
+        activeProviderName = manifestData.providers.length > 0 ? manifestData.providers[0].name : null;
+      }
+      renderAll();
+    }
+
+    // 刪除路由條目
+    function deleteRoute(slug) {
+      if (!confirm(`確定要刪除路由 '/${slug}' ？`)) return;
+      
+      if (providersRoutes[activeProviderName] && providersRoutes[activeProviderName].routes) {
+        delete providersRoutes[activeProviderName].routes[slug];
+        renderAll();
+      }
+    }
+
+    // ==================================================
+    // MODAL ACTIONS (視窗管理)
+    // ==================================================
+
+    function openModal(id) {
+      document.getElementById(id).style.display = "flex";
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = "none";
+    }
+
+    function openEditRouteModal(slug) {
+      const routes = providersRoutes[activeProviderName].routes;
+      const item = routes[slug];
+      
+      document.getElementById("route-modal-title").textContent = "編輯路由條目";
+      document.getElementById("edit-route-old-slug").value = slug;
+      document.getElementById("route-slug").value = slug;
+      document.getElementById("route-target").value = item.target;
+      document.getElementById("route-status").value = item.status || "active";
+      document.getElementById("route-type").value = item.type || "page";
+      
+      // 處理日期格式 ISO 轉 local
+      if (item.expires_at) {
+        // 取出 'YYYY-MM-DDTHH:MM' 格式
+        const date = new Date(item.expires_at);
+        const isoStr = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString();
+        document.getElementById("route-expires").value = isoStr.slice(0, 16);
+      } else {
+        document.getElementById("route-expires").value = "";
+      }
+
+      openModal("route-modal");
+    }
+
+    // ==================================================
+    // EVENT LISTENERS (事件串接)
+    // ==================================================
+
+    function setupEventListeners() {
+      // 頂部儲存鈕
+      document.getElementById("btn-save-all").addEventListener("click", () => {
+        if (isModeA) {
+          saveAllDataToAPI();
+        } else {
+          exportAndDownloadAllJSONs();
+        }
+      });
+
+      // 載入/匯入按鈕
+      document.getElementById("btn-import").addEventListener("click", () => {
+        openModal("import-modal");
+      });
+
+      // 新增網域鈕
+      document.getElementById("btn-add-domain").addEventListener("click", () => {
+        document.getElementById("domain-input").value = "";
+        openModal("domain-modal");
+      });
+
+      document.getElementById("domain-form").addEventListener("submit", () => {
+        const domain = document.getElementById("domain-input").value.trim();
+        if (domain) {
+          if (!bootstrapData.allowed_domains) bootstrapData.allowed_domains = [];
+          if (!bootstrapData.allowed_domains.includes(domain)) {
+            bootstrapData.allowed_domains.push(domain);
+            renderAll();
+          }
+          closeModal("domain-modal");
+        }
+      });
+
+      // 新增 Provider 鈕
+      document.getElementById("btn-add-provider").addEventListener("click", () => {
+        document.getElementById("p-name").value = "";
+        document.getElementById("p-type").value = "production";
+        document.getElementById("p-url").value = "./routes/new-routes.json";
+        document.getElementById("p-priority").value = manifestData.providers.length + 1;
+        openModal("provider-modal");
+      });
+
+      document.getElementById("provider-form").addEventListener("submit", () => {
+        const name = document.getElementById("p-name").value.trim();
+        const type = document.getElementById("p-type").value.trim();
+        const url = document.getElementById("p-url").value.trim();
+        const priority = parseInt(document.getElementById("p-priority").value) || 5;
+        const enabled = document.getElementById("p-enabled").value === "true";
+
+        if (name && url) {
+          // 檢查名稱是否重複
+          if (manifestData.providers.some(p => p.name === name)) {
+            alert("名稱重複了，請重新命名！");
+            return;
+          }
+
+          manifestData.providers.push({ name, type, priority, url, enabled });
+          providersRoutes[name] = { routes: {} }; // 初始化空路由
+          activeProviderName = name;
+          renderAll();
+          closeModal("provider-modal");
+        }
+      });
+
+      // 新增 Route 鈕
+      document.getElementById("btn-add-route").addEventListener("click", () => {
+        document.getElementById("route-modal-title").textContent = "新增路由條目";
+        document.getElementById("edit-route-old-slug").value = "";
+        document.getElementById("route-slug").value = "";
+        document.getElementById("route-target").value = "";
+        document.getElementById("route-status").value = "active";
+        document.getElementById("route-type").value = "page";
+        document.getElementById("route-expires").value = "";
+        openModal("route-modal");
+      });
+
+      document.getElementById("route-form").addEventListener("submit", () => {
+        const oldSlug = document.getElementById("edit-route-old-slug").value;
+        const slug = document.getElementById("route-slug").value.trim();
+        const target = document.getElementById("route-target").value.trim();
+        const status = document.getElementById("route-status").value;
+        const type = document.getElementById("route-type").value.trim();
+        const expiresVal = document.getElementById("route-expires").value;
+
+        if (!slug || !target) return;
+
+        // 簡單 URL 格式驗證
+        try {
+          new URL(target);
+        } catch (e) {
+          if (!confirm("警告：此目標跳轉 URL 看起來不是合法的絕對網址 (例如欠缺 http/https)。是否強制儲存？")) {
+            return;
+          }
+        }
+
+        // 解析過期時間為 ISO 8601 UTC
+        let expires_at = null;
+        if (expiresVal) {
+          expires_at = new Date(expiresVal).toISOString();
+        }
+
+        const newRouteItem = { target, status, type };
+        if (expires_at) {
+          newRouteItem.expires_at = expires_at;
+        }
+
+        const routes = providersRoutes[activeProviderName].routes;
+
+        // 如果是編輯模式，且 Slug 有更改，刪除舊的 Key
+        if (oldSlug && oldSlug !== slug) {
+          delete routes[oldSlug];
+        }
+
+        routes[slug] = newRouteItem;
+        renderAll();
+        closeModal("route-modal");
+      });
+
+      // 處理檔案上傳匯入 (Mode B)
+      document.getElementById("btn-submit-import").addEventListener("click", () => {
+        const fileBootstrap = document.getElementById("file-bootstrap").files[0];
+        const fileManifest = document.getElementById("file-manifest").files[0];
+        const filesRoutes = document.getElementById("file-routes").files;
+
+        let filesToRead = 0;
+        let filesRead = 0;
+
+        if (fileBootstrap) filesToRead++;
+        if (fileManifest) filesToRead++;
+        filesToRead += filesRoutes.length;
+
+        if (filesToRead === 0) {
+          alert("請至少選擇一個檔案進行匯入！");
+          return;
+        }
+
+        const readerOnLoad = (type, filename) => (e) => {
+          try {
+            const data = JSON.parse(e.target.result);
+            if (type === "bootstrap") {
+              bootstrapData = data;
+            } else if (type === "manifest") {
+              manifestData = data;
+            } else if (type === "route") {
+              // 透過檔案名稱判斷對應的 provider 名稱
+              // 例如 core-routes.json 對應到 core
+              let providerName = filename.replace("-routes.json", "").replace(".json", "");
+              // 比對 manifest providers 是否存在，沒有則以 filename 作為 provider 註冊
+              if (manifestData.providers && !manifestData.providers.some(p => p.name === providerName)) {
+                providerName = filename.replace(".json", "");
+              }
+              providersRoutes[providerName] = data;
+            }
+          } catch (err) {
+            console.error(`解析檔案失敗: ${filename}`, err);
+          }
+
+          filesRead++;
+          if (filesRead === filesToRead) {
+            // 所有檔案讀取完畢
+            if (manifestData.providers && manifestData.providers.length > 0) {
+              activeProviderName = manifestData.providers[0].name;
+            }
+            renderAll();
+            closeModal("import-modal");
+            alert("🎉 所有選擇的設定檔已成功匯入！");
+          }
+        };
+
+        if (fileBootstrap) {
+          const reader = new FileReader();
+          reader.onload = readerOnLoad("bootstrap", fileBootstrap.name);
+          reader.readAsText(fileBootstrap);
+        }
+
+        if (fileManifest) {
+          const reader = new FileReader();
+          reader.onload = readerOnLoad("manifest", fileManifest.name);
+          reader.readAsText(fileManifest);
+        }
+
+        if (filesRoutes.length > 0) {
+          Array.from(filesRoutes).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = readerOnLoad("route", file.name);
+            reader.readAsText(file);
+          });
+        }
+      });
+    }
+  </script>
+</body>
+</html>

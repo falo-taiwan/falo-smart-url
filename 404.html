@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FALO Route Router</title>
+  <!-- 載入 Google 字型 Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-color: #0b0f19;
+      --card-bg: rgba(17, 24, 39, 0.7);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --primary: #6366f1;
+      --primary-glow: rgba(99, 102, 241, 0.15);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent-error: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* 背景炫光效果 */
+    .glow-bg {
+      position: absolute;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, var(--primary-glow) 0%, rgba(11, 15, 25, 0) 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 480px;
+      padding: 20px;
+    }
+
+    /* 玻璃擬態卡片 */
+    .glass-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 40px 30px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      transition: all 0.4s ease;
+    }
+
+    /* 載入中狀態樣式 */
+    .loader-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pulse-ring {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(99, 102, 241, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px solid var(--primary);
+      animation: pulse 1.8s ease-out infinite;
+    }
+
+    .pulse-dot {
+      width: 16px;
+      height: 16px;
+      background-color: var(--primary);
+      border-radius: 50%;
+      box-shadow: 0 0 16px var(--primary);
+    }
+
+    /* 錯誤狀態樣式 (預設隱藏) */
+    .error-wrapper {
+      display: none;
+      animation: fadeIn 0.5s ease forwards;
+    }
+
+    .error-icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+      color: var(--accent-error);
+      font-weight: 800;
+      font-family: 'Outfit', sans-serif;
+      text-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
+    }
+
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      letter-spacing: -0.5px;
+    }
+
+    p {
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 30px;
+    }
+
+    .route-display {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: monospace;
+      font-size: 14px;
+      color: var(--primary);
+      margin-bottom: 24px;
+      word-break: break-all;
+    }
+
+    .btn-home {
+      display: inline-block;
+      background-color: var(--primary);
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      padding: 12px 32px;
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+
+    .btn-home:hover {
+      background-color: #4f46e5;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.4);
+    }
+
+    /* 動畫設定 */
+    @keyframes pulse {
+      0% {
+        transform: scale(0.6);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1.3);
+        opacity: 0;
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="glow-bg"></div>
+
+  <div class="container">
+    <div class="glass-card">
+      
+      <!-- 載入中畫面 -->
+      <div id="loader-view" class="loader-wrapper">
+        <div class="pulse-ring">
+          <div class="pulse-dot"></div>
+        </div>
+        <h1>網址解析中</h1>
+        <p>正在為您查詢目標頁面，請稍候...</p>
+      </div>
+
+      <!-- 404 錯誤畫面 (路由匹配失敗時顯示) -->
+      <div id="error-view" class="error-wrapper">
+        <div class="error-icon">404</div>
+        <h1>網址解析失敗</h1>
+        <p>很抱歉，我們找不到該 QR Code 或固定網址所對應的有效目標。</p>
+        <div class="route-display" id="failed-path">/</div>
+        <a href="https://falo.tw" class="btn-home">回到 FALO 首頁</a>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 引入 FALO 路由解析引擎 -->
+  <script src="falo-router.js"></script>
+  <script>
+    // 取得當前的路徑作為提示
+    document.getElementById('failed-path').textContent = window.location.pathname + window.location.search;
+
+    // 監聽解析失敗事件
+    document.addEventListener('falo-router-fail', () => {
+      // 隱藏載入中畫面，顯示錯誤畫面
+      document.getElementById('loader-view').classList.add('hidden');
+      const errorView = document.getElementById('error-view');
+      errorView.style.display = 'block';
+    });
+
+    // 啟動路由引擎 (Mode B)
+    // 我們將 configPath 設定為本機 routes 資料夾，便於本機靜態測試。
+    // 將 fallbackUrl 設為 null，以便在解析失敗時不跳轉，而是觸發 falo-router-fail 事件顯示 404 卡片。
+    FaloRouter.init({
+      configPath: './routes/',
+      showLoading: false, // 關閉預設的簡單載入遮罩，使用本 HTML 中精心設計的載入動畫
+      fallbackUrl: null
+    });
+  </script>
+</body>
+</html>
